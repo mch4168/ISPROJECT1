@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Number Match Race</title>
+    <style>
+        :root {
+            --ink: #172033;
+            --muted: #68718a;
+            --cream: #f7f4ed;
+            --orange: #ef7d32;
+            --blue: #5c78d7;
+            --green: #4e9f79;
+            --line: #ded9ce;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at 15% 15%, rgba(239, 125, 50, 0.13), transparent 28rem),
+                linear-gradient(135deg, #faf8f2, #ede9df);
+        }
+
+        .game {
+            width: min(92vw, 760px);
+            min-height: 520px;
+            padding: clamp(24px, 5vw, 48px);
+            border: 1px solid rgba(23, 32, 51, 0.08);
+            border-radius: 28px;
+            background: rgba(255, 255, 255, 0.82);
+            box-shadow: 0 24px 70px rgba(54, 48, 38, 0.14);
+            backdrop-filter: blur(10px);
+        }
+
+        .topbar {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        h1 {
+            margin: 0;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: clamp(32px, 7vw, 54px);
+            line-height: 0.95;
+        }
+
+        .scoreboard {
+            display: flex;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .score-card {
+            width: 94px;
+            padding: 12px 10px;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            text-align: center;
+            background: var(--cream);
+        }
+
+        .score-card span {
+            display: block;
+        }
+
+        .score-card .label {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .score-card .score {
+            margin-top: 3px;
+            font-size: 30px;
+            font-weight: 900;
+        }
+
+        .arena {
+            margin: 42px 0 32px;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .pick {
+            min-height: 148px;
+            display: grid;
+            place-items: center;
+            border: 2px solid var(--line);
+            border-radius: 22px;
+            background: #fff;
+        }
+
+        .pick.player {
+            border-color: rgba(239, 125, 50, 0.4);
+        }
+
+        .pick.computer {
+            border-color: rgba(92, 120, 215, 0.4);
+        }
+
+        .pick-number {
+            min-height: 78px;
+            display: grid;
+            place-items: center;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 68px;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .pick-label {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        .versus {
+            width: 44px;
+            height: 44px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            color: white;
+            background: var(--ink);
+            font-size: 13px;
+            font-weight: 900;
+        }
+
+        .controls {
+            border-top: 1px solid var(--line);
+            padding-top: 24px;
+        }
+
+        .prompt {
+            margin: 0 0 12px;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        .number-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+
+        .number-button,
+        .reset-button {
+            border: 0;
+            cursor: pointer;
+            font-weight: 900;
+            transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+        }
+
+        .number-button {
+            min-height: 54px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            color: var(--ink);
+            background: white;
+            font-size: 20px;
+        }
+
+        .number-button:hover,
+        .number-button:focus-visible {
+            transform: translateY(-2px);
+            border-color: var(--orange);
+            box-shadow: 0 8px 18px rgba(239, 125, 50, 0.15);
+            outline: none;
+        }
+
+        .number-button:disabled {
+            cursor: default;
+            opacity: 0.45;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .status {
+            min-height: 26px;
+            margin: 18px 0 0;
+            color: var(--muted);
+            text-align: center;
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .status.win {
+            color: var(--green);
+            font-size: 18px;
+        }
+
+        .reset-button {
+            display: none;
+            margin: 14px auto 0;
+            padding: 12px 20px;
+            border-radius: 999px;
+            color: white;
+            background: var(--ink);
+        }
+
+        .reset-button.show {
+            display: block;
+        }
+
+        @media (max-width: 620px) {
+            .topbar {
+                display: block;
+            }
+
+            .scoreboard {
+                margin-top: 20px;
+            }
+
+            .score-card {
+                flex: 1;
+                width: auto;
+            }
+
+            .arena {
+                gap: 8px;
+            }
+
+            .pick {
+                min-height: 118px;
+            }
+
+            .pick-number {
+                font-size: 52px;
+            }
+
+            .versus {
+                width: 36px;
+                height: 36px;
+            }
+        }
+        .risk-button {
+    display: block;
+    margin: 0 auto 8px;
+    padding: 11px 18px;
+    border: 0;
+    border-radius: 999px;
+    color: white;
+    background: var(--orange);
+    cursor: pointer;
+    font-weight: 900;
+}
+
+.risk-button:hover,
+.risk-button:focus-visible {
+    box-shadow: 0 8px 18px rgba(239, 125, 50, 0.25);
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+
+.risk-button[aria-pressed="true"] {
+    background: var(--ink);
+}
+
+.risk-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.risk-note {
+    margin: 0 0 14px;
+    color: var(--muted);
+    text-align: center;
+    font-size: 13px;
+}
+    </style>
+</head>
+<body>
+    <main class="game">
+        <div class="topbar">
+            <h1>Number<br>Match Race</h1>
+            <div class="scoreboard" aria-label="Scoreboard">
+                <div class="score-card">
+                    <span class="label">You</span>
+                    <span class="score" id="playerScore">0</span>
+                </div>
+                <div class="score-card">
+                    <span class="label">Computer</span>
+                    <span class="score" id="computerScore">0</span>
+                </div>
+            </div>
+        </div>
+
+        <section class="arena" aria-live="polite">
+            <div class="pick player">
+                <div>
+                    <div class="pick-number" id="playerPick">?</div>
+                    <div class="pick-label">Your pick</div>
+                </div>
+            </div>
+            <div class="versus">VS</div>
+            <div class="pick computer">
+                <div>
+                    <div class="pick-number" id="computerPick">?</div>
+                    <div class="pick-label">Computer</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="controls">
+            <p class="prompt">Choose a number from 1 to 10</p>
+            <button class="risk-button" id="riskButton" type="button" aria-pressed="false">
+    Activate Risk Round
+</button>
+<p class="risk-note">
+    Use once per game: score 2 points on a match; the computer gets 1 point if you miss.
+</p>
+            <div class="number-grid" id="numberGrid">
+                <button class="number-button" type="button" data-number="1">1</button>
+                <button class="number-button" type="button" data-number="2">2</button>
+                <button class="number-button" type="button" data-number="3">3</button>
+                <button class="number-button" type="button" data-number="4">4</button>
+                <button class="number-button" type="button" data-number="5">5</button>
+                <button class="number-button" type="button" data-number="6">6</button>
+                <button class="number-button" type="button" data-number="7">7</button>
+                <button class="number-button" type="button" data-number="8">8</button>
+                <button class="number-button" type="button" data-number="9">9</button>
+                <button class="number-button" type="button" data-number="10">10</button>
+            </div>
+            <p class="status" id="status">First to 5 correct matches wins.</p>
+            <button class="reset-button" id="resetButton" type="button">Play again</button>
+        </section>
+    </main>
+
+    <script>
+       const playerScoreElement = document.getElementById("playerScore");
+const computerScoreElement = document.getElementById("computerScore");
+const playerPickElement = document.getElementById("playerPick");
+const computerPickElement = document.getElementById("computerPick");
+const statusElement = document.getElementById("status");
+const resetButton = document.getElementById("resetButton");
+const riskButton = document.getElementById("riskButton");
+const numberButtons = document.querySelectorAll(".number-button");
+
+let playerScore = 0;
+let computerScore = 0;
+let gameOver = false;
+let riskArmed = false;
+let riskUsed = false;
+
+function updateScores() {
+    playerScoreElement.textContent = playerScore;
+    computerScoreElement.textContent = computerScore;
+}
+
+function endGame(winner) {
+    gameOver = true;
+    numberButtons.forEach((button) => {
+        button.disabled = true;
+    });
+    riskButton.disabled = true;
+    resetButton.classList.add("show");
+    statusElement.classList.add("win");
+    statusElement.textContent =
+        winner === "You" ? "You win the race!" : "The computer wins!";
+}
+
+function playRound(playerPick) {
+    if (gameOver) return;
+
+    const riskRound = riskArmed && !riskUsed;
+    const computerPick = Math.floor(Math.random() * 10) + 1;
+    const winningNumber = Math.floor(Math.random() * 10) + 1;
+    const playerMatched = playerPick === winningNumber;
+    const computerMatched = computerPick === winningNumber;
+
+    playerPickElement.textContent = playerPick;
+    computerPickElement.textContent = computerPick;
+
+    if (playerMatched) {
+        playerScore += riskRound ? 2 : 1;
+    }
+    if (computerMatched) {
+        computerScore += 1;
+    }
+    if (riskRound && !playerMatched) {
+        computerScore += 1;
+    }
+
+    if (riskRound) {
+        riskUsed = true;
+        riskArmed = false;
+        riskButton.disabled = true;
+        riskButton.setAttribute("aria-pressed", "false");
+        riskButton.textContent = "Risk Round Used";
+
+        if (playerMatched) {
+            statusElement.textContent = computerMatched
+                ? `Risk round hit! You score 2 points. The computer matches and scores 1.`
+                : `Risk round hit! You score 2 points.`;
+        } else {
+            statusElement.textContent = computerMatched
+                ? `Risk round missed. The computer gets a penalty point and matches too.`
+                : `Risk round missed. The computer gets a penalty point.`;
+        }
+    } else if (playerMatched && computerMatched) {
+        statusElement.textContent =
+            `Winning number ${winningNumber}: both players match and score!`;
+    } else if (playerMatched) {
+        statusElement.textContent = `Winning number ${winningNumber}: you score!`;
+    } else if (computerMatched) {
+        statusElement.textContent =
+            `Winning number ${winningNumber}: the computer scores!`;
+    } else {
+        statusElement.textContent =
+            `Winning number ${winningNumber}: no match this round.`;
+    }
+
+    updateScores();
+
+    if (playerScore >= 5) {
+        endGame("You");
+    } else if (computerScore >= 5) {
+        endGame("Computer");
+    }
+}
+
+numberButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+        playRound(Number(button.dataset.number));
+    });
+});
+
+riskButton.addEventListener("click", () => {
+    if (gameOver || riskUsed) return;
+
+    riskArmed = !riskArmed;
+    riskButton.setAttribute("aria-pressed", String(riskArmed));
+    riskButton.textContent = riskArmed
+        ? "Risk Round Armed — Choose a Number"
+        : "Activate Risk Round";
+    statusElement.textContent = riskArmed
+        ? "Risk round armed. Make your guess!"
+        : "Risk round canceled. First to 5 correct matches wins.";
+});
+
+resetButton.addEventListener("click", () => {
+    playerScore = 0;
+    computerScore = 0;
+    gameOver = false;
+    riskArmed = false;
+    riskUsed = false;
+
+    playerPickElement.textContent = "?";
+    computerPickElement.textContent = "?";
+    statusElement.className = "status";
+    statusElement.textContent = "First to 5 correct matches wins.";
+
+    resetButton.classList.remove("show");
+    riskButton.disabled = false;
+    riskButton.setAttribute("aria-pressed", "false");
+    riskButton.textContent = "Activate Risk Round";
+
+    numberButtons.forEach((button) => {
+        button.disabled = false;
+    });
+
+    updateScores();
+});
+    </script>
+</body>
+</html>
